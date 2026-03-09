@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistant de prompt pour cycle / séquence d'enseignement</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2C5F4F;
+            --primary-light: #3A7B66;
+            --accent: #E8A05D;
+            --accent-light: #F4C895;
+            --dark: #1A1A1A;
+            --gray: #4A4A4A;
+            --light-gray: #E8E8E8;
+            --bg: #FAF7F4;
+            --white: #FFFFFF;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--white);
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-30px, 30px) scale(1.1); }
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            line-height: 1.1;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            opacity: 0.95;
+            font-weight: 400;
+            animation: slideDown 0.8s ease-out 0.2s backwards;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .form-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 3rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section {
+            margin-bottom: 2.5rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .section:nth-child(2) { animation-delay: 0.1s; }
+        .section:nth-child(3) { animation-delay: 0.2s; }
+        .section:nth-child(4) { animation-delay: 0.3s; }
+        .section:nth-child(5) { animation-delay: 0.4s; }
+
+        .section-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 3px solid var(--accent);
+            display: inline-block;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: var(--gray);
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .required {
+            color: var(--accent);
+            margin-left: 0.25rem;
+        }
+
+        select, input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--white);
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(44, 95, 79, 0.1);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%234A4A4A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 3rem;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .helper-text {
+            font-size: 0.875rem;
+            color: var(--gray);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .competences-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            background: var(--bg);
+            border: 2px solid var(--light-gray);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .checkbox-item:hover {
+            border-color: var(--primary-light);
+            background: rgba(44, 95, 79, 0.05);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            margin-right: 0.5rem;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-item.checked {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(44, 95, 79, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+            color: var(--white);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(232, 160, 93, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .output-section {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: none;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .output-section.visible {
+            display: block;
+        }
+
+        .prompt-output {
+            background: var(--bg);
+            padding: 2rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            font-family: 'DM Sans', sans-serif;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .copy-btn.copied {
+            background: var(--accent);
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(232, 160, 93, 0.1) 0%, rgba(244, 200, 149, 0.1) 100%);
+            border-left: 4px solid var(--accent);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        .info-box h3 {
+            font-family: 'Crimson Pro', serif;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .form-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        #autreMatiere {
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        #autreMatiere.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1>Assistant de prompt pour cycle / séquence d'enseignement</h1>
+            <p class="subtitle">Créez des cycles d'enseignement structurés et efficaces avec l'IA</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="info-box">
+            <h3>💡 Comment utiliser cet outil ?</h3>
+            <p>Remplissez les champs ci-dessous pour générer un prompt structuré et complet. Ce prompt pourra ensuite être utilisé avec n'importe quel assistant IA (ChatGPT, Gemini, Claude, Mistral, etc.) pour créer votre cycle de séances d'enseignement.</p>
+        </div>
+
+        <div class="form-card">
+            <form id="promptForm">
+                <!-- Section 1: Rôle et Matière -->
+                <div class="section">
+                    <h2 class="section-title">🎓 Votre Profil</h2>
+                    
+                    <div class="form-group">
+                        <label for="matiere">Matière enseignée <span class="required">*</span></label>
+                        <select id="matiere" required>
+                            <option value="">-- Sélectionnez une matière --</option>
+                            <optgroup label="Lettres et Langues">
+                                <option value="Français">Français</option>
+                                <option value="Anglais">Anglais</option>
+                                <option value="Espagnol">Espagnol</option>
+                                <option value="Allemand">Allemand</option>
+                                <option value="Italien">Italien</option>
+                                <option value="Latin">Latin</option>
+                                <option value="Grec ancien">Grec ancien</option>
+                            </optgroup>
+                            <optgroup label="Sciences">
+                                <option value="Mathématiques">Mathématiques</option>
+                                <option value="Physique-Chimie">Physique-Chimie</option>
+                                <option value="Sciences de la Vie et de la Terre (SVT)">Sciences de la Vie et de la Terre (SVT)</option>
+                                <option value="Sciences de l'Ingénieur">Sciences de l'Ingénieur</option>
+                                <option value="Numérique et Sciences Informatiques (NSI)">Numérique et Sciences Informatiques (NSI)</option>
+                                <option value="Biotechnologies">Biotechnologies</option>
+                            </optgroup>
+                            <optgroup label="Sciences Humaines">
+                                <option value="Histoire-Géographie">Histoire-Géographie</option>
+                                <option value="Enseignement Moral et Civique (EMC)">Enseignement Moral et Civique (EMC)</option>
+                                <option value="Histoire-Géographie, Géopolitique et Sciences Politiques (HGGSP)">Histoire-Géographie, Géopolitique et Sciences Politiques (HGGSP)</option>
+                                <option value="Sciences Économiques et Sociales (SES)">Sciences Économiques et Sociales (SES)</option>
+                                <option value="Philosophie">Philosophie</option>
+                            </optgroup>
+                            <optgroup label="Arts et Culture">
+                                <option value="Arts Plastiques">Arts Plastiques</option>
+                                <option value="Éducation Musicale">Éducation Musicale</option>
+                                <option value="Histoire des Arts">Histoire des Arts</option>
+                                <option value="Théâtre">Théâtre</option>
+                                <option value="Cinéma-Audiovisuel">Cinéma-Audiovisuel</option>
+                            </optgroup>
+                            <optgroup label="Éducation Physique">
+                                <option value="Éducation Physique et Sportive (EPS)">Éducation Physique et Sportive (EPS)</option>
+                            </optgroup>
+                            <optgroup label="Enseignement Professionnel">
+                                <option value="Enseignement Professionnel - Commerce">Commerce</option>
+                                <option value="Enseignement Professionnel - Gestion-Administration">Gestion-Administration</option>
+                                <option value="Enseignement Professionnel - Électrotechnique">Électrotechnique</option>
+                                <option value="Enseignement Professionnel - Maintenance">Maintenance</option>
+                                <option value="Enseignement Professionnel - Hôtellerie-Restauration">Hôtellerie-Restauration</option>
+                                <option value="Enseignement Professionnel - Métiers de la Mode">Métiers de la Mode</option>
+                                <option value="Enseignement Professionnel - Bâtiment et Travaux Publics">Bâtiment et Travaux Publics</option>
+                                <option value="Enseignement Professionnel - Soins et Services à la Personne">Soins et Services à la Personne</option>
+                            </optgroup>
+                            <option value="autre">Autre (à préciser)</option>
+                        </select>
+                        <input type="text" id="autreMatiere" placeholder="Précisez la matière">
+                    </div>
+                </div>
+
+                <!-- Section 2: Caractéristiques du Cycle -->
+                <div class="section">
+                    <h2 class="section-title">📚 Caractéristiques du Cycle</h2>
+                    
+                    <div class="form-group">
+                        <label for="nbSeances">Nombre de séances <span class="required">*</span></label>
+                        <select id="nbSeances" required>
+                            <option value="">-- Sélectionnez --</option>
+                            <option value="1">1 séance</option>
+                            <option value="2">2 séances</option>
+                            <option value="3">3 séances</option>
+                            <option value="4">4 séances</option>
+                            <option value="5">5 séances</option>
+                            <option value="6">6 séances</option>
+                            <option value="7">7 séances</option>
+                            <option value="8">8 séances</option>
+                            <option value="9">9 séances</option>
+                            <option value="10">10 séances</option>
+                            <option value="11">11 séances</option>
+                            <option value="12">12 séances</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="niveau">Niveau de classe <span class="required">*</span></label>
+                        <select id="niveau" required>
+                            <option value="">-- Sélectionnez un niveau --</option>
+                            <optgroup label="Primaire">
+                                <option value="CP">CP</option>
+                                <option value="CE1">CE1</option>
+                                <option value="CE2">CE2</option>
+                                <option value="CM1">CM1</option>
+                                <option value="CM2">CM2</option>
+                            </optgroup>
+                            <optgroup label="Collège">
+                                <option value="6ème">6ème</option>
+                                <option value="5ème">5ème</option>
+                                <option value="4ème">4ème</option>
+                                <option value="3ème">3ème</option>
+                            </optgroup>
+                            <optgroup label="Lycée Général et Technologique">
+                                <option value="Seconde">Seconde</option>
+                                <option value="Première">Première</option>
+                                <option value="Terminale">Terminale</option>
+                            </optgroup>
+                            <optgroup label="Lycée Professionnel">
+                                <option value="CAP 1ère année">CAP 1ère année</option>
+                                <option value="CAP 2ème année">CAP 2ème année</option>
+                                <option value="Seconde Pro">Seconde Professionnelle</option>
+                                <option value="Première Pro">Première Professionnelle</option>
+                                <option value="Terminale Pro">Terminale Professionnelle</option>
+                            </optgroup>
+                            <optgroup label="Supérieur">
+                                <option value="Licence 1">Licence 1</option>
+                                <option value="Licence 2">Licence 2</option>
+                                <option value="Licence 3">Licence 3</option>
+                                <option value="Master 1">Master 1</option>
+                                <option value="Master 2">Master 2</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="theme">Sujet / Thème du cycle <span class="required">*</span></label>
+                        <textarea id="theme" placeholder="Ex: La révolution française, Les fractions, L'écosystème forestier..." required></textarea>
+                        <p class="helper-text">Décrivez le sujet principal que vous souhaitez aborder durant ce cycle</p>
+                    </div>
+                </div>
+
+                <!-- Section 3: Compétences -->
+                <div class="section">
+                    <h2 class="section-title">🎯 Compétences Visées</h2>
+                    
+                    <div class="form-group">
+                        <label for="competence1">Compétence 1 <span class="required">*</span></label>
+                        <input type="text" id="competence1" placeholder="Ex: Analyser un document historique" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="competence2">Compétence 2</label>
+                        <input type="text" id="competence2" placeholder="Ex: Travailler en groupe">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="competence3">Compétence 3</label>
+                        <input type="text" id="competence3" placeholder="Ex: Développer l'esprit critique">
+                    </div>
+                </div>
+
+                <!-- Section 4: Évaluation -->
+                <div class="section">
+                    <h2 class="section-title">✅ Évaluation Finale</h2>
+                    
+                    <div class="form-group">
+                        <label>Type d'évaluation finale <span class="required">*</span></label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Quizz">
+                                <span>Quizz</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="QCM">
+                                <span>QCM</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Rédaction">
+                                <span>Rédaction</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Exposé oral">
+                                <span>Exposé oral</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Exercices pratiques">
+                                <span>Exercices pratiques</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Association">
+                                <span>Association</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Carte mentale">
+                                <span>Carte mentale</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" name="evaluation" value="Production créative">
+                                <span>Production créative</span>
+                            </label>
+                        </div>
+                        <p class="helper-text">Sélectionnez un ou plusieurs types d'évaluation</p>
+                    </div>
+                </div>
+
+                <!-- Section 5: Adaptations -->
+                <div class="section">
+                    <h2 class="section-title">♿ Adaptations Pédagogiques</h2>
+                    
+                    <div class="form-group">
+                        <label for="adaptations">Besoins spécifiques à prendre en compte</label>
+                        <textarea id="adaptations" placeholder="Ex: Élèves dyslexiques, TDAH, malvoyants, allophones, élèves à haut potentiel..."></textarea>
+                        <p class="helper-text">Précisez les adaptations nécessaires pour certains élèves (handicaps, difficultés cognitives, etc.)</p>
+                    </div>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary">
+                        <span>✨ Générer le Prompt</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="resetBtn">
+                        <span>🔄 Réinitialiser</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Section de sortie -->
+        <div class="output-section" id="outputSection">
+            <h2 class="section-title">📝 Votre Prompt Structuré</h2>
+            <p style="margin-bottom: 1.5rem; color: var(--gray);">Copiez ce prompt et utilisez-le avec votre assistant IA préféré (ChatGPT, Claude, Gemini, Mistral, etc.)</p>
+            <div class="prompt-output" id="promptOutput">
+                <button class="copy-btn" id="copyBtn">📋 Copier</button>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-secondary" id="newPromptBtn">
+                    <span>➕ Créer un Nouveau Prompt</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Gestion du champ "Autre matière"
+        const matiereSelect = document.getElementById('matiere');
+        const autreMatiereInput = document.getElementById('autreMatiere');
+
+        matiereSelect.addEventListener('change', function() {
+            if (this.value === 'autre') {
+                autreMatiereInput.classList.add('visible');
+                autreMatiereInput.required = true;
+            } else {
+                autreMatiereInput.classList.remove('visible');
+                autreMatiereInput.required = false;
+                autreMatiereInput.value = '';
+            }
+        });
+
+        // Gestion des checkboxes avec style
+        const checkboxItems = document.querySelectorAll('.checkbox-item');
+        checkboxItems.forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    item.classList.add('checked');
+                } else {
+                    item.classList.remove('checked');
+                }
+            });
+        });
+
+        // Génération du prompt
+        document.getElementById('promptForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Récupération des valeurs
+            const matiere = matiereSelect.value === 'autre' ? autreMatiereInput.value : matiereSelect.value;
+            const nbSeances = document.getElementById('nbSeances').value;
+            const niveau = document.getElementById('niveau').value;
+            const theme = document.getElementById('theme').value;
+            const competence1 = document.getElementById('competence1').value;
+            const competence2 = document.getElementById('competence2').value;
+            const competence3 = document.getElementById('competence3').value;
+            const adaptations = document.getElementById('adaptations').value;
+
+            // Récupération des évaluations sélectionnées
+            const evaluations = Array.from(document.querySelectorAll('input[name="evaluation"]:checked'))
+                .map(checkbox => checkbox.value);
+
+            // Validation des évaluations
+            if (evaluations.length === 0) {
+                alert('⚠️ Veuillez sélectionner au moins un type d\'évaluation finale.');
+                return;
+            }
+
+            // Construction du prompt
+            let prompt = `🎓 RÔLE
+Tu es professeur de ${matiere}.
+
+🎯 OBJECTIF PRINCIPAL
+Élabore un cycle d'enseignement avec les caractéristiques suivantes :
+
+📋 CARACTÉRISTIQUES DU CYCLE
+• Nombre de séances : ${nbSeances}
+• Niveau de classe : ${niveau}
+• Sujet/Thème : ${theme}
+
+💡 ACTIVITÉS PÉDAGOGIQUES
+Tu proposeras un panel d'activités pédagogiques adaptées au thème et permettant aux élèves une mise en situation pratique (quizz, jeux, débats, etc.).
+
+🎯 COMPÉTENCES VISÉES SELON LES PROGRAMMES
+`;
+
+            // Ajout des compétences
+            if (competence1) prompt += `• ${competence1}\n`;
+            if (competence2) prompt += `• ${competence2}\n`;
+            if (competence3) prompt += `• ${competence3}\n`;
+
+            // Ajout des adaptations si renseignées
+            if (adaptations) {
+                prompt += `\n♿ ADAPTATIONS NÉCESSAIRES
+${adaptations}
+`;
+            }
+
+            prompt += `
+📝 STRUCTURE DE CHAQUE SÉANCE
+Pour chaque séance, indique :
+• Numéro et titre de séance
+• Objectif principal
+• Situation(s) clé(s)
+• Évaluation prévue
+• Évolution/progression par rapport à la séance précédente
+
+✅ ÉVALUATION FINALE DU CYCLE
+Ajoute une évaluation finale de cycle sous forme de : ${evaluations.join(', ')}
+
+📄 FORMAT DE LIVRAISON
+Tu proposeras la création d'un support modifiable au format .docx et imprimable au format .pdf`;
+
+            // Affichage du prompt
+            const outputSection = document.getElementById('outputSection');
+            const promptOutput = document.getElementById('promptOutput');
+            
+            // Créer un nœud texte pour le contenu (avant le bouton)
+            const textNode = document.createTextNode(prompt);
+            
+            // Vider le conteneur et ajouter le texte puis le bouton
+            promptOutput.innerHTML = '';
+            promptOutput.appendChild(textNode);
+            
+            // Recréer le bouton copier
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'copy-btn';
+            copyBtn.id = 'copyBtn';
+            copyBtn.textContent = '📋 Copier';
+            promptOutput.appendChild(copyBtn);
+            
+            // Réattacher l'event listener
+            copyBtn.addEventListener('click', function() {
+                navigator.clipboard.writeText(prompt).then(() => {
+                    copyBtn.textContent = '✅ Copié !';
+                    copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        copyBtn.textContent = '📋 Copier';
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                });
+            });
+
+            outputSection.classList.add('visible');
+            outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Bouton de réinitialisation
+        document.getElementById('resetBtn').addEventListener('click', function() {
+            if (confirm('Êtes-vous sûr de vouloir réinitialiser le formulaire ?')) {
+                document.getElementById('promptForm').reset();
+                document.getElementById('outputSection').classList.remove('visible');
+                autreMatiereInput.classList.remove('visible');
+                autreMatiereInput.required = false;
+                
+                // Retirer les classes checked des checkboxes
+                checkboxItems.forEach(item => {
+                    item.classList.remove('checked');
+                });
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+
+        // Bouton nouveau prompt
+        document.getElementById('newPromptBtn').addEventListener('click', function() {
+            document.getElementById('promptForm').reset();
+            document.getElementById('outputSection').classList.remove('visible');
+            autreMatiereInput.classList.remove('visible');
+            autreMatiereInput.required = false;
+            
+            // Retirer les classes checked des checkboxes
+            checkboxItems.forEach(item => {
+                item.classList.remove('checked');
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    </script>
+</body>
+</html>
